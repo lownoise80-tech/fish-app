@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>Иконки</title>
+<style>body{font-family:sans-serif;padding:20px}a{display:block;margin:12px 0}canvas{border:1px solid #888;margin:6px;vertical-align:middle}</style>
+</head><body>
+<h3>Нажмите на каждую ссылку и сохраните файл (или правой кнопкой → «Сохранить как»)</h3>
+<div id="out"></div>
+<script>
+function icon(size, maskable){
+  const c=document.createElement("canvas");c.width=c.height=size;
+  const x=c.getContext("2d");
+  x.fillStyle="#1e1a17";
+  if(maskable){x.fillRect(0,0,size,size);}
+  else if(x.roundRect){x.beginPath();x.roundRect(0,0,size,size,size*0.2);x.fill();}
+  else x.fillRect(0,0,size,size);
+  const s=maskable?0.7:1;
+  const k=size/100*s, off=maskable?size*0.15:0;
+  x.save();x.translate(off,off);
+  x.fillStyle="#ffd27a";
+  x.beginPath();x.ellipse(38*k,50*k,27*k,15*k,0,0,7);x.fill();
+  x.beginPath();x.moveTo(58*k,50*k);x.lineTo(84*k,32*k);x.lineTo(76*k,50*k);x.lineTo(84*k,68*k);x.closePath();x.fill();
+  x.fillStyle="#1e1a17";
+  x.beginPath();x.arc(22*k,46*k,3.5*k,0,7);x.fill();
+  x.restore();
+  return c;
+}
+[["icon-192.png",192,false],["icon-512.png",512,false],["maskable-512.png",512,true],["apple-touch-icon.png",180,false]]
+.forEach(([name,size,m])=>{
+  const c=icon(size,m);
+  const a=document.createElement("a");
+  a.href=c.toDataURL("image/png");a.download=name;a.textContent="Скачать "+name;
+  const d=document.createElement("div");d.append(c,a);
+  document.getElementById("out").append(d);
+});
+</script></body></html>
