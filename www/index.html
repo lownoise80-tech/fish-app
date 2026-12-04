@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1e1a17">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Рыболов">
+<link rel="manifest" id="mf">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Справочник рыболова-любителя</title>
 <style>
 :root{--m1:#eef0f2;--m2:#bfc5cc;--m3:#8a929b;--ink:#161616;--red:#b3261e;--gold:#ffd27a}
@@ -49,18 +52,16 @@ h2{margin:6px 0 10px;font-size:22px;letter-spacing:1px;color:var(--gold)}
  background:linear-gradient(#fff,#d9d9d9);clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);box-shadow:inset 0 3px 4px #0009;
  font-size:clamp(8px,2.5vw,11px);font-weight:700;text-align:center;line-height:1.05;display:flex;align-items:center;justify-content:center;padding:2px 8px}
 .win.w2{width:34%}.win.w3{width:26%}
-.win span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.win span{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .win.big{font-size:clamp(11px,3.4vw,15px);letter-spacing:1px}
 .win.roll span{animation:roll .28s ease-out}
 @keyframes roll{from{transform:translateY(-110%);opacity:.2}}
-/* оборот: компактнее, чтобы девять блоков уместились в круге */
 .back .content{padding-top:2%}
 .back .lbl.s{font-size:clamp(9px,2.6vw,12px)}
 .back .win{min-height:clamp(18px,5.4vw,24px);margin:0 0 2px}
 .back .win.w3{width:28%}
 .rivet{position:absolute;left:50%;top:57%;width:4.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#999 60%,#555);box-shadow:0 1px 2px #000}
 .back .rivet{top:44%;background:radial-gradient(circle at 35% 35%,#f88,#a00 60%,#500)}
-/* гравюра уменьшена и опущена — рыбак не перекрывает окошки */
 .engr{position:absolute;left:10%;bottom:11%;width:80%;height:auto}
 .title{position:absolute;bottom:6%;left:0;right:0;text-align:center;color:var(--ink);font-weight:700;line-height:1}
 .title .t1{font-size:clamp(15px,5vw,22px);letter-spacing:1px}
@@ -190,9 +191,13 @@ th{background:#2b2622;color:var(--gold)}
  <!-- СЕГОДНЯ -->
  <section id="v-today" class="view">
   <h2 id="todayH"></h2>
+  <div style="text-align:center; font-size:18px; margin:10px 0; color:#ffd27a;">
+  Атмосферное давление: <span id="pressure">—</span> мм рт. ст.
+  <button id="refresh-pressure" class="btn" style="padding:4px 8px; font-size:12px; margin-left:8px;">🔄</button>
+  </div>
   <div class="warn" style="margin-bottom:8px">Сроки клёва и нереста в справочнике — усреднённые (средняя полоса). Проверьте правила рыболовства вашего региона.</div>
   <div id="todayL"></div>
- </section>
+</section>
 
  <!-- СПИСОК -->
  <section id="v-list" class="view">
@@ -267,7 +272,6 @@ const mod=(a,n)=>((a%n)+n)%n;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---------- правки под регион (ручные) ---------- */
-/* исходные месяцы запоминаем, чтобы «Сбросить» возвращал базу */
 F.forEach(f=>{f._be=f.be.slice();f._sp=f.sp.slice()});
 let ED=JSON.parse(localStorage.getItem("fs_edit")||"{}");
 function applyEdits(){F.forEach(f=>{const e=ED[f.n];
@@ -279,7 +283,7 @@ function edRow(id,arr){let h="";
   h+=`<span data-m="${m}" class="${arr.includes(m)?(id==="edBe"?"b":"s"):""}" onclick="tog('${id}',${m})">${MON[m-1].slice(0,3)}</span>`;
  return `<div class="mrow" id="${id}" style="cursor:pointer">${h}</div>`}
 function tog(id,m){const el=document.querySelector(`#${id} [data-m="${m}"]`);
- el.classList.toggle(id==="edBe"?"b":"s");click()}
+ el.classList.toggle(id==="edBe"?"b":"s");click();}
 
 function openEdit(i){
  const f=F[i];
@@ -314,7 +318,6 @@ function applyRegion(hit){
   if(nb)f.be=nb.slice().sort((a,b)=>a-b);
  });
 }
-/* восстановление сохранённого региона при запуске (после ручных правок — регион главнее) */
 const savedReg=localStorage.getItem("fs_regdata");
 if(savedReg){try{applyRegion(JSON.parse(savedReg))}catch(e){}}
 
@@ -393,7 +396,6 @@ let idx=+localStorage.getItem("fs_idx")||0,rot=-idx*STEP;
 function setRot(anim){$$(".wheel").forEach(w=>{w.style.transition=anim?"transform .3s cubic-bezier(.3,1.4,.5,1)":"none";w.style.transform=`rotate(${rot}deg)`})}
 function months(a){return a.map(m=>m===CM?`<em>${m}</em>`:m).join(" ")}
 
-/* автоподбор размера шрифта, чтобы длинные значения не обрезались */
 function fitWin(w){
  const s=w.querySelector("span");
  s.style.fontSize="";
@@ -414,7 +416,6 @@ function go(d){idx=mod(idx+d,N);rot-=d*STEP;setRot(true);render(true);click()}
 $("#prev").onclick=()=>go(-1);$("#next").onclick=()=>go(1);
 $("#flip").onclick=()=>{$("#card").classList.toggle("flip");click()};
 
-/* вращение пальцем: инерция + свайп вверх для переворота */
 const stage=$("#stage");
 let drag=false,moved=false,lastA=0,acc=0,vel=0,lastMs=0,sx=0,sy=0,animT=null;
 function ang(e){const r=stage.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height*.074+r.width/2;return Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI}
@@ -489,6 +490,21 @@ function renderToday(){
  $("#todayL").innerHTML=(h||'<p>В этом месяце активного клёва по справочнику нет.</p>')+(sp?`<h2>Нерестятся</h2>${sp}`:"");
 }
 
+/* ---------- атмосферное давление ---------- */
+function getPressure(){
+ const pEl=$("#pressure");
+ if(!navigator.geolocation){pEl.textContent="Н/Д";return}
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const{latitude:lat,longitude:lon}=pos.coords;
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=surface_pressure`)
+   .then(r=>r.json())
+   .then(d=>{if(d.current&&d.current.surface_pressure)pEl.textContent=Math.round(d.current.surface_pressure*0.750062)})
+   .catch(()=>pEl.textContent="—");
+ },()=>pEl.textContent="—");
+}
+$("#refresh-pressure").onclick=getPressure;
+if(navigator.onLine)getPressure();
+
 /* ---------- список ---------- */
 function renderList(){
  const q=$("#q").value.toLowerCase().trim(),t=$("#ft").value;
@@ -524,7 +540,7 @@ function delD(i){if(confirm("Удалить запись?")){D.splice(i,1);local
 $("#dExp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:"application/json"}));a.download="dnevnik_ulova.json";a.click()};
 
 /* ---------- PWA ---------- */
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
 </script>
 </body>
 </html>

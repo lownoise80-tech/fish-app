@@ -1,0 +1,6 @@
+{
+  "appId": "com.fisherman.app",
+  "appName": "Рыболов",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
